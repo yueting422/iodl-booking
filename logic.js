@@ -21,7 +21,7 @@ const BookingLogic = (() => {
    if(dates.length&&date<=dates.at(-1).date)throw Error(title+'：日期順序異常');
    seen.add(date);dates.push({date,c});
   }
-  if(!dates.length)throw Error(title+'：找不到日期');
+  // 日期可暫時為空；執行時才判斷目標日期是否存在。
   const slots=[], count=title===devices[5]?6:20;
   let prev=null;
   for(let r=2;r<2+count;r++){
@@ -36,6 +36,7 @@ const BookingLogic = (() => {
   return {title,id,dates,slots,cell};
  }
  function plan(items,models){const results=[], used=new Set();for(const item of items){const model=models.get(item.title),content=item.content.trim();if(!model||!content)throw Error('請填妥設備及內容');const d=model.dates.find(x=>x.date===item.date);if(!d)throw Error(item.title+'：日期已不存在，請重新整理');const start=model.slots.findIndex(s=>s.a===item.start),end=model.slots.findIndex(s=>s.b===item.end);if(start<0||end<start)throw Error(item.title+'：起訖時間已變更或無效');for(const s of model.slots.slice(start,end+1)){const range=quote(item.title)+'!'+col(d.c)+(s.r+1),key=model.id+':'+s.r+':'+d.c; if(used.has(key))throw Error('預約項目重複：'+range);used.add(key);results.push({range,content,title:item.title,sheetId:model.id,r:s.r,c:d.c,date:d.date,time:s.raw,status:occupied(model.cell(s.r,d.c))?'occupied':'ready'});}}return results;}
- return {devices,col,quote,iso,label,parse,plan};
+ function availableItems(items,models){const active=[],missing=[];for(const item of items){const m=models.get(item.title);if(!m)throw Error('找不到設備：'+item.title);if(!iso(item.date)||!item.content.trim())throw Error('請填妥日期及預約內容');(m.dates.some(d=>d.date===item.date)?active:missing).push(item);}return {active,missing};}
+ return {devices,col,quote,iso,label,parse,plan,availableItems};
 })();
 if(typeof module!=='undefined')module.exports=BookingLogic;
